@@ -1,20 +1,19 @@
 <?php
 
+use App\Http\Controllers\ArtikelController;
+use App\Http\Controllers\ArtikelSolusiController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\GangguanController;
 use App\Http\Controllers\TeknisiController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-// Halaman utama: otomatis arahkan sesuai status login & role
+// Halaman utama: arahkan ke dashboard jika sudah login, atau ke login jika belum
 Route::get('/', function () {
-    if (Auth::check()) {
-        return match (Auth::user()->role) {
-            'kategori' => redirect()->route('kategori.index'),
-            'kb'       => redirect()->route('kb.index'),
-            default    => redirect()->route('teknisi.index'),
-        };
-    }
-    return redirect()->route('login');
+    return Auth::check()
+        ? redirect()->route('dashboard')
+        : redirect()->route('login');
 });
 
 // Rute Autentikasi (hanya untuk pengunjung yang belum login)
@@ -25,30 +24,32 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
 });
 
-// Rute Logout (hanya untuk user yang sudah login)
-Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+// Rute Logout & Dashboard bersama (untuk semua user yang sudah login)
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+});
+
+// Modul Individu A: Master Jenis Gangguan & Prioritas IT (akses: admin & kategori)
+Route::middleware(['auth', 'role:admin,kategori'])->group(function () {
+    Route::get('/kategori', [GangguanController::class, 'index'])->name('kategori.index');
+    Route::get('/gangguan', [GangguanController::class, 'index'])->name('gangguan.index');
+    Route::post('/gangguan', [GangguanController::class, 'store'])->name('gangguan.store');
+    Route::get('/gangguan/{id}/edit', [GangguanController::class, 'edit'])->name('gangguan.edit');
+    Route::put('/gangguan/{id}', [GangguanController::class, 'update'])->name('gangguan.update');
+    Route::delete('/gangguan/{id}', [GangguanController::class, 'destroy'])->name('gangguan.destroy');
+});
 
 // Modul Individu B: Teknisi / Support Staff (akses: admin & teknisi)
 Route::middleware(['auth', 'role:admin,teknisi'])->group(function () {
-    Route::resource('teknisi', TeknisiController::class)->except(['show']);
+    Route::resource('teknisi', TeknisiController::class)
+        ->parameters(['teknisi' => 'teknisi'])
+        ->except(['show']);
 });
 
-// Modul Individu A: Kategori Masalah IT (akses: admin & kategori)
-Route::middleware(['auth', 'role:admin,kategori'])->group(function () {
-    Route::get('/kategori', function () {
-        $daftarTeknisi = collect();
-        $cari = '';
-        $keahlian = '';
-        return view('teknisi.index', compact('daftarTeknisi', 'cari', 'keahlian'));
-    })->name('kategori.index');
-});
-
-// Modul Individu C: Knowledge Base / FAQ (akses: admin & kb)
+// Modul Individu C: Knowledge Base / Artikel Solusi (akses: admin & kb)
 Route::middleware(['auth', 'role:admin,kb'])->group(function () {
-    Route::get('/knowledge-base', function () {
-        $daftarTeknisi = collect();
-        $cari = '';
-        $keahlian = '';
-        return view('teknisi.index', compact('daftarTeknisi', 'cari', 'keahlian'));
-    })->name('kb.index');
+    Route::get('/knowledge-base', [ArtikelController::class, 'index'])->name('kb.index');
+    Route::resource('artikel', ArtikelController::class)->except(['show']);
+    Route::resource('artikel-solusi', ArtikelSolusiController::class)->except(['show']);
 });

@@ -7,10 +7,18 @@ use Illuminate\Http\Request;
 
 class ArtikelController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $artikels = Artikel::latest()->get();
-        return view('artikel.index', compact('artikels'));
+        $cari = trim((string) $request->query('q'));
+        $kategori = trim((string) $request->query('kategori'));
+
+        $artikels = Artikel::query()
+            ->when($cari !== '', fn ($q) => $q->where('judul', 'like', '%' . $cari . '%'))
+            ->when($kategori !== '', fn ($q) => $q->where('kategori', $kategori))
+            ->latest()
+            ->get();
+
+        return view('artikel.index', compact('artikels', 'cari', 'kategori'));
     }
 
     public function create()
@@ -31,11 +39,6 @@ class ArtikelController extends Controller
 
         return redirect()->route('artikel.index')
                          ->with('success', 'Artikel Solusi berhasil ditambahkan!');
-    }
-
-    public function show(Artikel $artikel)
-    {
-        return view('artikel.show', compact('artikel'));
     }
 
     public function edit(Artikel $artikel)

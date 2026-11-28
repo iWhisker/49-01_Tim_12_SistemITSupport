@@ -69,10 +69,6 @@ class AuthController extends Controller
 
     private function redirectBerdasarkanRole(?string $role = 'teknisi')
     {
-        return match ($role) {
-            'kategori' => redirect()->route('kategori.index'),
-            'kb'       => redirect()->route('kb.index'),
-            default    => redirect()->route('teknisi.index'),
-        };
+        return redirect()->route('dashboard');
     }
 }
