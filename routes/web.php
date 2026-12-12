@@ -53,3 +53,12 @@ Route::middleware(['auth', 'role:admin,kb'])->group(function () {
     Route::resource('artikel', ArtikelController::class)->except(['show']);
     Route::resource('artikel-solusi', ArtikelSolusiController::class)->except(['show']);
 });
+
+// Endpoint API untuk T0
+Route::get('/api/status', function () {
+    return response()->json([
+        'status' => 'success',
+        'aplikasi' => 'Sistem IT Support',
+        'pesan' => 'API berhasil dijalankan'
+    ]);
+});
