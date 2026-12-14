@@ -53,8 +53,3 @@ Route::middleware(['auth', 'role:admin,kb'])->group(function () {
     Route::resource('artikel', ArtikelController::class)->except(['show']);
     Route::resource('artikel-solusi', ArtikelSolusiController::class)->except(['show']);
 });
-
-// Endpoint API untuk praktikum deployment
-Route::get('/api/teknisi', function () {
-    return \App\Models\Teknisi::all();
-});
